@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="Brazilian_E-Commerce_Public_db.db" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure browser pragmas query" current="3"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="1905"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="2" parent="0"/><expanded_item id="5" parent="0"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="olist_orders_dataset" custom_title="0" dock_id="1" table="4,20:mainolist_orders_dataset"/><dock_state state="000000ff00000000fd0000000100000002000005f4000002d9fc0100000001fb000000160064006f0063006b00420072006f00770073006500310100000000000005f40000017100ffffff000002ce0000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings><table schema="main" name="olist_customers_dataset" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="234"/><column index="2" value="235"/><column index="3" value="182"/><column index="4" value="155"/><column index="5" value="111"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="olist_geolocation_dataset" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="197"/><column index="2" value="123"/><column index="3" value="123"/><column index="4" value="117"/><column index="5" value="126"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="olist_order_items_dataset" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort><column index="4" mode="1"/></sort><column_widths><column index="1" value="235"/><column index="2" value="102"/><column index="3" value="234"/><column index="4" value="234"/><column index="5" value="139"/><column index="6" value="54"/><column index="7" value="96"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="olist_order_payments_dataset" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="234"/><column index="2" value="142"/><column index="3" value="103"/><column index="4" value="154"/><column index="5" value="109"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="olist_orders_dataset" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="234"/><column index="2" value="234"/><column index="3" value="92"/><column index="4" value="189"/><column index="5" value="135"/><column index="6" value="201"/><column index="7" value="219"/><column index="8" value="215"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="olist_products_dataset" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="235"/><column index="2" value="296"/><column index="3" value="154"/><column index="4" value="190"/><column index="5" value="141"/><column index="6" value="129"/><column index="7" value="137"/><column index="8" value="137"/><column index="9" value="132"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="olist_sellers_dataset" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="234"/><column index="2" value="157"/><column index="3" value="241"/><column index="4" value="85"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table><table schema="main" name="product_category_name_translation" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="296"/><column index="2" value="248"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table></browse_table_settings></tab_browse><tab_sql><sql name="SQL 1*">-- Task 1 — Sellers with Above-Average Revenue
+-- 1.	Calculate the total revenue for each seller.
+-- 2.	Calculate the average revenue across all sellers.
+-- 3.	Return the sellers whose total revenue is higher than the average seller revenue.
+-- Insight:
+-- How many sellers generate a large share of the marketplace sales?
+
+WITH seller_revenue AS (
+    SELECT 
+        oi.seller_id,
+        SUM(oi.price + oi.freight_value) AS total_revenue
+    FROM olist_order_items_dataset oi
+    JOIN olist_orders_dataset o
+        ON oi.order_id = o.order_id
+    WHERE o.order_status = 'delivered'
+    GROUP BY oi.seller_id
+),
+avg_revenue AS (
+    SELECT AVG(total_revenue) AS avg_seller_revenue
+    FROM seller_revenue
+)
+
+SELECT *
+FROM seller_revenue
+WHERE total_revenue &gt; (SELECT avg_seller_revenue FROM avg_revenue)
+ORDER BY total_revenue DESC;
+
+-- The analysis shows that only a relatively small number of sellers generate revenue above the marketplace average. 
+-- This indicates that marketplace sales are concentrated among a limited group of high-performing sellers.
+-----------------------------------------------------------------------------------------------------------------------------
+
+-- Task 2 — Top Selling Product Trend
+-- 1.	Calculate the monthly sales for each product.
+-- 2.	Analyze the sales trend over time for each product.
+-- Insight:
+-- Identify products whose sales are increasing, decreasing, or stable over time.
+
+WITH monthly_sales AS (
+    SELECT
+        oi.product_id,
+        strftime('%Y-%m', datetime(o.order_purchase_timestamp)) AS year_month,
+        COUNT(*) AS sales_count
+    FROM olist_orders_dataset o
+    JOIN olist_order_items_dataset oi
+        ON o.order_id = oi.order_id
+    WHERE o.order_status = 'delivered'
+    GROUP BY oi.product_id, strftime('%Y-%m', datetime(o.order_purchase_timestamp))
+),
+
+sales_with_prev AS (
+    SELECT
+        product_id,
+        year_month,
+        sales_count,
+        LAG(sales_count) OVER (PARTITION BY product_id ORDER BY year_month) AS prev_sales
+    FROM monthly_sales
+)
+
+SELECT
+    product_id,
+    year_month,
+    sales_count,
+    CASE
+        WHEN prev_sales IS NULL THEN 'new'
+        WHEN sales_count &gt; prev_sales THEN 'increasing'
+        WHEN sales_count &lt; prev_sales THEN 'decreasing'
+        ELSE 'stable'
+    END AS trend
+FROM sales_with_prev
+ORDER BY product_id, year_month;
+
+-- The analysis shows that some products demonstrate consistent growth in monthly sales, indicating increasing customer demand. 
+-- Other products show fluctuating or declining trends, suggesting seasonal demand or decreasing popularity.
+
+------------------------------------------------------------------------------------------------------------------------------------
+
+-- Task 3 — Top Revenue Generating Product Categories
+-- 1.	Identify the top 10 product categories that generate the highest revenue.
+-- 2.	For each category, calculate:
+-- o	Total revenue
+-- o	Number of orders
+-- Insight:
+-- Is there a difference between the number of orders and the revenue generated?
+
+
+SELECT
+    p.product_category_name,
+    SUM(oi.price + oi.freight_value) AS total_revenue,
+    COUNT(DISTINCT oi.order_id) AS number_of_orders
+FROM olist_order_items_dataset oi
+JOIN olist_orders_dataset o
+    ON oi.order_id = o.order_id
+JOIN olist_products_dataset p
+    ON oi.product_id = p.product_id
+WHERE o.order_status = 'delivered'
+GROUP BY p.product_category_name
+ORDER BY total_revenue DESC
+LIMIT 10;
+
+-- The analysis shows that some product categories generate high revenue despite having a relatively smaller number of orders, 
+-- indicating higher-priced products. On the other hand, some categories have many orders but lower total revenue,
+-- suggesting lower-priced products with higher sales volume.
+
+------------------------------------------------------------------------------------------------------------------------------------
+
+-- Task 4 — Relationship Between Review Score and Delivery Time
+-- 1.	Analyze whether there is a relationship between review score and delivery time.
+-- o	Use orders and reviews tables.
+-- o	Delivery time can be calculated as the difference between order_delivered_customer_date and order_purchase_timestamp.
+-- o	Join with reviews to get review_score.
+-- 2.	Determine if longer delivery times tend to affect the review score.
+-- Insight:
+-- Does delivery delay negatively impact customer ratings?
+
+SELECT
+    r.review_score,
+    round(AVG(
+        julianday(o.order_delivered_customer_date) - 
+        julianday(o.order_purchase_timestamp)
+    ),2) AS avg_delivery_days,
+    COUNT(*) AS number_of_orders
+FROM olist_orders_dataset o
+JOIN olist_order_reviews_dataset r
+    ON o.order_id = r.order_id
+WHERE o.order_delivered_customer_date IS NOT NULL
+GROUP BY r.review_score
+ORDER BY r.review_score;
+
+-- The analysis shows that orders with longer delivery times tend to receive lower review scores.
+-- This suggests that delivery delays negatively impact customer satisfaction and ratings.
+
+-------------------------------------------------------------------------------------------------------------
+
+-- Task 5 — Most Popular Products by Region
+-- 1.	For each region, identify the most sold product.
+-- o	Region can be determined from customers table (e.g., customer_city).
+-- 2.	Calculate sales count per product per region and select the top-selling product for each region.
+-- Insight:
+-- Does product demand vary across different regions?
+
+WITH product_sales_region AS (
+    SELECT
+        c.customer_city AS region,
+        oi.product_id,
+        COUNT(*) AS sales_count
+    FROM olist_orders_dataset o
+    JOIN olist_customers_dataset c
+        ON o.customer_id = c.customer_id
+    JOIN olist_order_items_dataset oi
+        ON o.order_id = oi.order_id
+    WHERE o.order_status = 'delivered'
+    GROUP BY c.customer_city, oi.product_id
+),
+
+ranked_products AS (
+    SELECT
+        region,
+        product_id,
+        sales_count,
+        RANK() OVER (
+            PARTITION BY region
+            ORDER BY sales_count DESC
+        ) AS rnk
+    FROM product_sales_region
+)
+
+SELECT
+    region,
+    product_id,
+    sales_count
+FROM ranked_products
+WHERE rnk = 1
+ORDER BY region;
+
+-- The analysis shows that product demand varies across different regions. Some products are highly popular in certain cities 
+-- while being less popular in others, indicating regional preferences and differences in customer behavior.
+
+------------------------------------------------------------------------------------------------------------------------------------
+
+-- Task 6 — Seller Concentration Analysis
+-- 1.	Identify the top 10 sellers by total revenue.
+-- o	Revenue = price + freight_value.
+-- 2.	Calculate what percentage of total marketplace sales is generated by these top 10 sellers.
+-- Insight:
+-- Are sales concentrated among a few sellers in the marketplace?
+
+
+WITH seller_revenue AS (
+    SELECT
+        oi.seller_id,
+        SUM(oi.price + oi.freight_value) AS total_revenue
+    FROM olist_order_items_dataset oi
+    JOIN olist_orders_dataset o
+        ON oi.order_id = o.order_id
+    WHERE o.order_status = 'delivered'
+    GROUP BY oi.seller_id
+),
+
+top_sellers AS (
+    SELECT
+        seller_id,
+        total_revenue
+    FROM seller_revenue
+    ORDER BY total_revenue DESC
+    LIMIT 10
+),
+
+total_marketplace_revenue AS (
+    SELECT SUM(total_revenue) AS total_revenue
+    FROM seller_revenue
+)
+
+SELECT
+    SUM(t.total_revenue) AS top10_revenue,
+    m.total_revenue AS total_marketplace_revenue,
+    (SUM(t.total_revenue) * 100.0 / m.total_revenue) AS top10_percentage
+FROM top_sellers t
+CROSS JOIN total_marketplace_revenue m;
+
+-- The analysis shows that a small group of top sellers generates a significant percentage of the total marketplace revenue. 
+-- This indicates that sales are concentrated among a limited number of high-performing sellers.
+
+-- ----------------------------------------------------------------------------------------------------------------------
+
+-- Task 7 — Customer Purchase Behavior Over Time
+-- 1.	For each customer, determine the date of their first order.
+-- 2.	Analyze the subsequent purchase behavior:
+-- o	How many customers placed only 1 order
+-- o	How many placed 2 or more orders
+-- Insight:
+-- What percentage of customers make repeat purchases?
+
+WITH customer_orders AS (
+    SELECT
+        customer_id,
+        MIN(order_purchase_timestamp) AS first_order_date,
+        COUNT(order_id) AS total_orders
+    FROM olist_orders_dataset
+    WHERE order_status = 'delivered'
+    GROUP BY customer_id
+),
+
+customer_summary AS (
+    SELECT
+        SUM(CASE WHEN total_orders = 1 THEN 1 ELSE 0 END) AS one_time_customers,
+        SUM(CASE WHEN total_orders &gt;= 2 THEN 1 ELSE 0 END) AS repeat_customers,
+        COUNT(*) AS total_customers
+    FROM customer_orders
+)
+
+SELECT
+    one_time_customers,
+    repeat_customers,
+    total_customers,
+    (repeat_customers * 100.0 / total_customers) AS repeat_customer_percentage
+FROM customer_summary;
+
+-- The analysis shows that a large proportion of customers make only one purchase, while a smaller percentage
+-- return to make additional orders. This indicates that customer retention could be improved to increase repeat purchases.
+
+--------------------------------------------------------------------------------------------------------------------------------
+
+-- Task 8 — Delivery Delay Analysis
+-- 1.	Calculate the difference between the real delivery date and the estimated delivery date for each order.
+-- 2.	Count the number of delayed orders (orders delivered later than estimated).
+-- 3.	For each seller, calculate the percentage of delayed orders.
+-- Insight:
+-- Which sellers experience the most delivery issues?
+
+WITH order_delays AS (
+    SELECT
+        oi.seller_id,
+        CASE 
+            WHEN julianday(o.order_delivered_customer_date) - julianday(o.order_estimated_delivery_date) &gt; 0 
+            THEN 1 ELSE 0 
+        END AS delayed
+    FROM olist_orders_dataset o
+    JOIN olist_order_items_dataset oi
+        ON o.order_id = oi.order_id
+    WHERE o.order_delivered_customer_date IS NOT NULL
+)
+
+SELECT
+    seller_id,
+    SUM(delayed) AS delayed_orders,
+    COUNT(*) AS total_orders,
+    ROUND(SUM(delayed) * 100.0 / COUNT(*), 2) AS delay_percentage
+FROM order_delays
+GROUP BY seller_id
+ORDER BY delay_percentage DESC;
+-- 
+-- The analysis shows that some sellers have a significantly higher percentage of delayed orders compared to others.
+-- This indicates that delivery problems are concentrated among a few sellers, and improving logistics 
+-- for these sellers could enhance overall customer satisfaction.
+
+</sql><current_tab id="0"/></tab_sql></sqlb_project>
